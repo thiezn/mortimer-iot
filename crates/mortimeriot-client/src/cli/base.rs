@@ -40,6 +40,12 @@ pub struct WeatherSendArgs {
     pub humidity: f64,
     #[arg(long)]
     pub wind_speed: f64,
+    #[arg(long)]
+    pub rainfall_mm: Option<f64>,
+    #[arg(long)]
+    pub rainfall_24h_mm: Option<f64>,
+    #[arg(long)]
+    pub rainfall_interval_mm: Option<f64>,
 }
 
 #[derive(Debug, Clone, Args)]
@@ -97,6 +103,9 @@ pub async fn run() -> Result {
                     temperature: args.temperature,
                     humidity: args.humidity,
                     wind_speed: args.wind_speed,
+                    rainfall_mm: args.rainfall_mm,
+                    rainfall_24h_mm: args.rainfall_24h_mm,
+                    rainfall_interval_mm: args.rainfall_interval_mm,
                 };
                 payload
                     .validate()

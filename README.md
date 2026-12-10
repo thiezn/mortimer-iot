@@ -80,6 +80,8 @@ cargo run -p mortimeriot-client -- version
 
 ## Ubuntu VPS deployment (Apache + systemd)
 
+For the rainfall schema upgrade and deployment checklist, see [MIGRATE.md](MIGRATE.md).
+
 This repository includes scripts and config files for running:
 
 - Rust backend (`mortimeriot`) as a `systemd` service.

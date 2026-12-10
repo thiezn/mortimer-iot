@@ -8,9 +8,9 @@ int status = WL_IDLE_STATUS; // WiFi radio status
 // --- Server & Network Configuration ---
 const char server[] = "pap.mortimer.nl";   // Target domain
 const char resource[] = "/api/v1/weather"; // API endpoint path
-const char ssid[] = "FRITZ!Box 7490";
-const char pass[] = "06114872644865906045";
-const char apiKey[] = "qwerty";
+const char ssid[] = "xxx";
+const char pass[] = "xxx";
+const char apiKey[] = "xxx";
 const int port = 443; // Public HTTPS port
 
 WiFiSSLClient sslClient;

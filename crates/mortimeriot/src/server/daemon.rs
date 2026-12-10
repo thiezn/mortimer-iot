@@ -47,6 +47,7 @@ pub async fn run(db: DbClient, listener_ip: String, port: u16, ingest_api_key: S
         .route("/healthcheck", get(healthcheck))
         .route("/api/v1/weather", get(list_weather_data))
         .route("/api/v1/weather/latest", get(latest_weather_data))
+        .route("/api/v1/weather/summary", get(weather_summary))
         .route("/api/v1/weather", post(ingest_weather_data))
         .fallback(non_existing_route_handler)
         .layer(DefaultBodyLimit::max(1024))
@@ -147,6 +148,23 @@ async fn latest_weather_data(
         .map_err(|err| ApiError::internal(err.to_string()))?;
 
     Ok(Json(LatestWeatherResponse { item }))
+}
+
+async fn weather_summary(
+    State(state): State<AppState>,
+    Query(query): Query<WeatherHistoryQuery>,
+) -> std::result::Result<Json<WeatherHistoryResponse>, ApiError> {
+    let from_ms = parse_rfc3339_to_ms(query.from.as_deref())?;
+    let to_ms = parse_rfc3339_to_ms(query.to.as_deref())?;
+    let items = state
+        .db
+        .weather_summary(from_ms, to_ms)
+        .await
+        .map_err(|err| ApiError::internal(err.to_string()))?;
+    Ok(Json(WeatherHistoryResponse {
+        items,
+        next_cursor: None,
+    }))
 }
 
 /// Logs every incoming HTTP request.

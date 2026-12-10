@@ -10,6 +10,9 @@ pub struct WeatherMeasurement {
     pub temperature: f64,
     pub humidity: f64,
     pub wind_speed: f64,
+    pub rainfall_mm: Option<f64>,
+    pub rainfall_24h_mm: Option<f64>,
+    pub rainfall_interval_mm: Option<f64>,
 }
 
 impl WeatherMeasurement {
@@ -23,6 +26,17 @@ impl WeatherMeasurement {
         if self.wind_speed < 0.0 {
             return Err("wind speed cannot be negative");
         }
+        if [
+            self.rainfall_mm,
+            self.rainfall_24h_mm,
+            self.rainfall_interval_mm,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|value| !value.is_finite() || value < 0.0)
+        {
+            return Err("rainfall must be a non-negative finite value");
+        }
         Ok(())
     }
 }
@@ -33,6 +47,9 @@ pub struct WeatherReading {
     pub temperature: f64,
     pub humidity: f64,
     pub wind_speed: f64,
+    pub rainfall_mm: Option<f64>,
+    pub rainfall_24h_mm: Option<f64>,
+    pub rainfall_interval_mm: Option<f64>,
     pub recorded_at: String,
 }
 
@@ -65,6 +82,9 @@ mod tests {
             temperature: MIN_TEMPERATURE_C,
             humidity: MAX_HUMIDITY_PERCENT,
             wind_speed: 0.0,
+            rainfall_mm: None,
+            rainfall_24h_mm: None,
+            rainfall_interval_mm: None,
         };
 
         assert!(reading.validate().is_ok());
@@ -76,6 +96,9 @@ mod tests {
             temperature: MAX_TEMPERATURE_C + 0.1,
             humidity: 50.0,
             wind_speed: 0.0,
+            rainfall_mm: None,
+            rainfall_24h_mm: None,
+            rainfall_interval_mm: None,
         };
 
         assert!(reading.validate().is_err());
@@ -87,6 +110,9 @@ mod tests {
             temperature: 20.0,
             humidity: MIN_HUMIDITY_PERCENT - 1.0,
             wind_speed: 0.0,
+            rainfall_mm: None,
+            rainfall_24h_mm: None,
+            rainfall_interval_mm: None,
         };
 
         assert!(reading.validate().is_err());
@@ -103,6 +129,23 @@ mod tests {
     }
 
     #[test]
+    fn preserves_arduino_rainfall_fields() {
+        let input = r#"{"temperature":21.25,"humidity":48.5,"wind_speed":5.0,"rainfall_mm":3.84,"rainfall_24h_mm":1.28,"rainfall_interval_mm":0.64}"#;
+        let measurement: WeatherMeasurement = serde_json::from_str(input).expect("valid payload");
+        let json = serde_json::to_value(measurement).expect("serializable payload");
+        assert_eq!(json["rainfall_mm"], 3.84);
+        assert_eq!(json["rainfall_24h_mm"], 1.28);
+        assert_eq!(json["rainfall_interval_mm"], 0.64);
+    }
+
+    #[test]
+    fn rejects_negative_rainfall() {
+        let input = r#"{"temperature":21.25,"humidity":48.5,"wind_speed":5.0,"rainfall_interval_mm":-0.64}"#;
+        let measurement: WeatherMeasurement = serde_json::from_str(input).expect("valid JSON");
+        assert!(measurement.validate().is_err());
+    }
+
+    #[test]
     fn serializes_history_with_cursor() {
         let response = WeatherHistoryResponse {
             items: vec![WeatherReading {
@@ -110,6 +153,9 @@ mod tests {
                 temperature: 20.1,
                 humidity: 45.4,
                 wind_speed: 12.3,
+                rainfall_mm: None,
+                rainfall_24h_mm: None,
+                rainfall_interval_mm: None,
                 recorded_at: "2026-07-21T12:00:00Z".to_owned(),
             }],
             next_cursor: Some(9),

@@ -3,6 +3,9 @@ export type WeatherReading = {
   temperature: number;
   humidity: number;
   wind_speed: number;
+  rainfall_mm: number | null;
+  rainfall_24h_mm: number | null;
+  rainfall_interval_mm: number | null;
   recorded_at: string;
 };
 
@@ -77,17 +80,22 @@ export async function fetchDashboardData(
   health: HealthcheckResponse;
   latest: LatestWeatherResponse;
   history: WeatherHistoryResponse;
+  summary: WeatherHistoryResponse;
 }> {
   const historyQuery = buildHistoryQuery(range);
 
-  const [health, latest, history] = await Promise.all([
+  const [health, latest, history, summary] = await Promise.all([
     fetchJson<HealthcheckResponse>("/api/v1/health", signal),
     fetchJson<LatestWeatherResponse>("/api/v1/weather/latest", signal),
     fetchJson<WeatherHistoryResponse>(
       `/api/v1/weather?${historyQuery.toString()}`,
       signal,
     ),
+    fetchJson<WeatherHistoryResponse>(
+      `/api/v1/weather/summary?${historyQuery.toString()}`,
+      signal,
+    ),
   ]);
 
-  return { health, latest, history };
+  return { health, latest, history, summary };
 }
